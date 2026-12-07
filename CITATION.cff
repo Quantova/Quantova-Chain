@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use this software please cite it as below.
+title: Quantova-Chain
+abstract: The node and ledger of Quantova, a post quantum Layer 1 blockchain using ML-DSA and SLH-DSA for accounts, consensus and smart contract verification, with ML-KEM for the network transport.
+authors:
+  - family-names: O'Neil
+    given-names: Paul
+    affiliation: Quantova
+repository-code: https://github.com/Quantova/Quantova-Chain
+url: https://quantova.org
+license: Apache-2.0
+keywords:
+  - post-quantum cryptography
+  - blockchain
+  - layer 1
+  - ML-DSA
+  - SLH-DSA
+  - ML-KEM
