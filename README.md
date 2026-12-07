@@ -2,6 +2,18 @@
 
 Quantova-Chain is the node and ledger of Quantova, a sovereign post quantum Layer 1 built from scratch with no classical escape hatch anywhere. It is the integration repository where the cryptography, the virtual machine, and the consensus come together into a running chain. It carries the identifier format, the canonical codec, the account model, the transaction and block and state formats, the post quantum network layer, the mempool, execution, the fee and staking and governance logic, persistence, the RPC gateway, and the `quantovad` daemon.
 
+## Quantum readiness
+
+Every signature, key exchange, hash, and randomness source in the protocol is a NIST standardized post quantum algorithm, and the claim is enforced in code rather than asserted in prose.
+
+- **A transaction is post quantum signed or it is refused.** The verifier in [`qtv-tx`](crates/qtv-tx/src/lib.rs) accepts exactly two schemes, ML-DSA under FIPS 204 through `verify_strict` and SLH-DSA under FIPS 205 through `verify`, each over a digest bound to the domain `quantova.transaction.v1`. Any other scheme byte returns false, so there is no classical signature branch to select and `scheme_supported` admits only these two.
+- **No elliptic curve or classical crate reaches the build.** The `cargo deny` policy in [`deny.toml`](deny.toml) bans `k256`, `ed25519-dalek`, `curve25519-dalek`, `secp256k1` and the rest from the dependency tree, and two tests, [`no_classical` in qtv-node](crates/qtv-node/tests/no_classical.rs) and [`no_classical` in qtv-devnet](crates/qtv-devnet/tests/no_classical.rs), read the committed `Cargo.lock` and fail the build if any banned classical or elliptic curve crate appears anywhere in the transitive graph. The devnet test also refuses any git dependency that points outside the Quantova organization.
+- **An address binds a full width post quantum key.** In [`qtv-account`](crates/qtv-account/src) an address is the 256 bit SHA3-256 commitment over the scheme tag and the complete public key, so it commits to a real post quantum key at full width rather than to a truncated hash.
+- **Finality rests on a hash.** Consensus aggregates online attestations into a finality certificate over the raw block header, so forging a finalized header would require a SHA3-256 collision rather than a signature forgery, and the attestations themselves are ML-DSA.
+- **The bridge mint authority is post quantum.** A bridged deposit mints only on an M of N operator quorum, each operator attesting under a domain tagged ML-DSA signature bound to the chain id, so nothing that secures the deposit path is exposed to Shor.
+
+Read this alongside the status section. This is a public testnet with no external audit and no mainnet, and the readiness above is the state of the protocol code rather than a certification.
+
 ## What it is
 
 A Cargo workspace of seventeen crates that compose into a state transition and finalization loop. The in repository crates hold the ledger and the formats, and the node crate wires in the three upstream repositories, the Q-Crypto primitives, the QVM execution engine, and the QORUS consensus core, each pinned by an exact git tag. Almost every crate carries `#![forbid(unsafe_code)]`, and a `cargo deny` policy bans classical cryptography from the entire dependency tree.
