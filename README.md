@@ -12,7 +12,7 @@ Every signature, key exchange, hash, and randomness source in the protocol is a 
 - **Finality rests on a hash.** Consensus aggregates online attestations into a finality certificate over the raw block header, so forging a finalized header would require a SHA3-256 collision rather than a signature forgery, and the attestations themselves are ML-DSA.
 - **The bridge mint authority is post quantum.** A bridged deposit mints only on an M of N operator quorum, each operator attesting under a domain tagged ML-DSA signature bound to the chain id, so nothing that secures the deposit path is exposed to Shor.
 
-Read this alongside the status section. This is a public testnet with no external audit and no mainnet, and the readiness above is the state of the protocol code rather than a certification.
+Read this alongside the status section. This is a public testnet, independently audited by NioLabs and covered by a live public bug bounty with HackenProof, with no mainnet yet, and the readiness above is the state of the protocol code rather than a certification.
 
 ## What it is
 
