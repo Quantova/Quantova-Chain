@@ -12,7 +12,7 @@ Every signature, key exchange, hash, and randomness source in the protocol is a 
 - **Finality rests on a hash.** Consensus aggregates online attestations into a finality certificate over the raw block header, so forging a finalized header would require a SHA3-256 collision rather than a signature forgery, and the attestations themselves are ML-DSA.
 - **The bridge mint authority is post quantum.** A bridged deposit mints only on an M of N operator quorum, each operator attesting under a domain tagged ML-DSA signature bound to the chain id, so nothing that secures the deposit path is exposed to Shor.
 
-Read this alongside the status section. This is a public testnet, independently audited by NioLabs and covered by a live public bug bounty with HackenProof, with no mainnet yet, and the readiness above is the state of the protocol code rather than a certification.
+Read this alongside the status section.
 
 ## What it is
 
@@ -80,11 +80,11 @@ This is the repository that turns the components into a chain. It depends on Q-C
 
 ## Status
 
-At testnet. The `quantovad` daemon is complete and runs the chain, testnet bring up is scripted under `testnet/` with the chain id `Q-testNet-1.1` and a faucet that dispenses TQTOV. Native transfers and governance are live, staking bonds and slashing operate while reward accrual stays inert until governance sets a mainnet start day so no staking rewards pay on the testnet, and contract execution is metered under a per block compute budget and an admission ceiling. Multi operator key rotation past the one time sortition horizon is a known open item, so a run either sets a height horizon it will reach and resets, or waits for key rotation.
+The `quantovad` daemon is complete and runs the chain, testnet bring up is scripted under `testnet/` with the chain id `Q-testNet-1.1` and a faucet that dispenses TQTOV. Native transfers and governance are live, staking bonds and slashing operate while reward accrual stays inert until governance sets a mainnet start day so no staking rewards pay on the testnet, and contract execution is metered under a per block compute budget and an admission ceiling. Multi operator key rotation past the one time sortition horizon is a known open item, so a run either sets a height horizon it will reach and resets, or waits for key rotation.
 
 ## Security
 
-The Quantova stack has been independently audited by [NioLabs](https://niolabs.io), and the Quantova cryptography and chain are covered by a live public bug bounty with [HackenProof](https://hackenproof.com/programs/quantova) where independent security researchers continue to test the code for rewards. The chain is at testnet.
+The Quantova stack has been independently audited by [NioLabs](https://niolabs.io), and the Quantova cryptography and chain are covered by a live public bug bounty with [HackenProof](https://hackenproof.com/programs/quantova) where independent security researchers continue to test the code for rewards.
 
 ## License
 
