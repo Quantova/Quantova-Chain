@@ -597,6 +597,7 @@ fn is_reserved_pot(id: &[u8; 32]) -> bool {
         b"qtv/ecosystem/marketing",
         b"qtv/ecosystem/market-maker",
         b"qtv/ecosystem/foundation",
+        b"qtv/vesting/escrow",
     ];
     POTS.iter().any(|tag| sha3::sha3_256(tag) == *id)
 }
@@ -3560,6 +3561,10 @@ impl Ledger {
     }
 
     pub fn claim_vesting_with_fee(&mut self, address: &str, fee: u64, now: u64) -> bool {
+        debug_assert!(
+            self.journal.is_some(),
+            "claim_vesting_with_fee must run inside apply_atomic"
+        );
         if self.vesting_grant(address).is_none() {
             return false;
         }
