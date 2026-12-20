@@ -93,6 +93,8 @@ pub struct DevnetConfig {
     pub bridge_era: Option<[u8; 32]>,
     pub bridge_exit_max_amount: Option<u128>,
     pub vesting: Vec<GenesisVesting>,
+    pub locks: Vec<GenesisVesting>,
+    pub freezes: Vec<String>,
     pub declared_supply: Option<u64>,
 }
 
@@ -143,6 +145,8 @@ impl DevnetConfig {
             bridge_era: self.bridge_era,
             bridge_exit_max_amount: self.bridge_exit_max_amount,
             vesting: self.vesting.clone(),
+            locks: self.locks.clone(),
+            freezes: self.freezes.clone(),
         }
     }
 }
@@ -207,6 +211,8 @@ mod secret_redaction_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            locks: Vec::new(),
+            freezes: Vec::new(),
             declared_supply: None,
         };
 

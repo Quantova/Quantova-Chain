@@ -77,6 +77,7 @@ pub enum Request {
     ValidatorSet(u64),
     Vesting(String),
     Frozen(String),
+    Lock(String),
 }
 
 pub struct ClientError {
@@ -129,6 +130,7 @@ pub fn build_request(method: &str, body: &Json) -> Result<Request, ClientError> 
         "get_account" => Ok(Request::Account(string_field(body, "address")?)),
         "get_vesting" => Ok(Request::Vesting(string_field(body, "address")?)),
         "is_frozen" => Ok(Request::Frozen(string_field(body, "address")?)),
+        "get_lock" => Ok(Request::Lock(string_field(body, "address")?)),
         "get_transaction" => {
             let tx_id = string_field(body, "tx_id")?;
             if tx_id.len() > MAX_TX_ID_CHARS {
@@ -394,6 +396,7 @@ pub fn is_ledger_read(request: &Request) -> bool {
             | Request::ChainParams
             | Request::Vesting(_)
             | Request::Frozen(_)
+            | Request::Lock(_)
     )
 }
 
@@ -417,6 +420,7 @@ pub fn handle_ledger(ledger: &Ledger, request: &Request) -> Option<Result<Json, 
         Request::ChainParams => Ok(chain_params(ledger)),
         Request::Vesting(address) => vesting(ledger, address),
         Request::Frozen(address) => frozen(ledger, address),
+        Request::Lock(address) => lock(ledger, address),
         _ => return None,
     })
 }
@@ -1107,6 +1111,42 @@ fn frozen(ledger: &Ledger, address: &str) -> Result<Json, ClientError> {
         ("frozen", Json::Bool(ledger.is_frozen(address))),
         ("blacklisted", Json::Bool(ledger.is_blacklisted(address))),
     ]))
+}
+
+fn lock(ledger: &Ledger, address: &str) -> Result<Json, ClientError> {
+    if qtv_idfmt::parse_address(address).is_err() {
+        return Err(ClientError::bad(
+            "bad_address",
+            "the address is not a q1 Bech32m address",
+        ));
+    }
+    let balance = ledger.account(address).balance;
+    let locked = ledger.locked_balance(address);
+    match ledger.balance_lock(address) {
+        Some(lock) => Ok(object(vec![
+            ("address", Json::str(address)),
+            ("has_lock", Json::Bool(true)),
+            ("total", Json::str(lock.total.to_string())),
+            ("cliff_time", Json::Int(lock.cliff_time)),
+            ("end_time", Json::Int(lock.end_time)),
+            ("balance", Json::str(balance.to_string())),
+            ("locked", Json::str(locked.to_string())),
+            (
+                "spendable",
+                Json::str(balance.saturating_sub(locked).to_string()),
+            ),
+        ])),
+        None => Ok(object(vec![
+            ("address", Json::str(address)),
+            ("has_lock", Json::Bool(false)),
+            ("balance", Json::str(balance.to_string())),
+            ("locked", Json::str(locked.to_string())),
+            (
+                "spendable",
+                Json::str(balance.saturating_sub(locked).to_string()),
+            ),
+        ])),
+    }
 }
 
 struct SystemAddrs {

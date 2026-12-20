@@ -650,6 +650,12 @@ impl DevNode {
         for v in &genesis.vesting {
             self.ledger.seed_vesting_grant(&v.address, &v.grant);
         }
+        for v in &genesis.locks {
+            self.ledger.seed_balance_lock(&v.address, &v.grant);
+        }
+        for addr in &genesis.freezes {
+            self.ledger.seed_frozen(addr);
+        }
         let escrow_total: u64 = vesting_escrow_total(genesis);
         if escrow_total > 0 {
             let escrow = qtv_node::ledger::vesting_escrow_address();
@@ -4132,6 +4138,8 @@ mod tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            locks: Vec::new(),
+            freezes: Vec::new(),
         };
         assert_eq!(
             genesis_supply_value(&genesis, &[]),
@@ -4305,6 +4313,8 @@ mod registration_window_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            locks: Vec::new(),
+            freezes: Vec::new(),
             declared_supply: None,
         };
         DevNode::open(&nodes[0], &config).expect("node opens")
@@ -4475,6 +4485,8 @@ mod finality_gate_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            locks: Vec::new(),
+            freezes: Vec::new(),
             declared_supply: None,
         };
         let mut opened: Vec<DevNode> = nodes

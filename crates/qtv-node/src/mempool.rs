@@ -67,7 +67,9 @@ pub fn validate(
     fee_params: &FeeParams,
 ) -> Result<TransferPlan, Reject> {
     let sender = ledger.account(wrapper.body().sender());
-    plan_from_account(wrapper, &sender, fee_params)
+    let plan = plan_from_account(wrapper, &sender, fee_params)?;
+    enforce_balance_lock(ledger, wrapper.body().sender(), &sender, &plan)?;
+    Ok(plan)
 }
 
 pub fn validate_verified(
@@ -77,7 +79,26 @@ pub fn validate_verified(
     signature_ok: bool,
 ) -> Result<TransferPlan, Reject> {
     let sender = ledger.account(wrapper.body().sender());
-    plan_verified(wrapper, &sender, fee_params, signature_ok)
+    let plan = plan_verified(wrapper, &sender, fee_params, signature_ok)?;
+    enforce_balance_lock(ledger, wrapper.body().sender(), &sender, &plan)?;
+    Ok(plan)
+}
+
+fn enforce_balance_lock(
+    ledger: &Ledger,
+    sender_address: &str,
+    sender: &Account,
+    plan: &TransferPlan,
+) -> Result<(), Reject> {
+    let locked = ledger.locked_balance(sender_address);
+    if locked == 0 {
+        return Ok(());
+    }
+    let debit = plan.amount.saturating_add(plan.fee);
+    if sender.balance.saturating_sub(locked) < debit {
+        return Err(Reject::InsufficientFunds);
+    }
+    Ok(())
 }
 
 pub fn plan_from_account(

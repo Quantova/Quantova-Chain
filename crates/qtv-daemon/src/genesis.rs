@@ -83,6 +83,8 @@ impl GenesisFile {
         let mut validators: Vec<ValidatorSpec> = Vec::new();
         let mut accounts: Vec<GenesisAccount> = Vec::new();
         let mut vesting: Vec<GenesisVesting> = Vec::new();
+        let mut locks: Vec<GenesisVesting> = Vec::new();
+        let mut freezes: Vec<String> = Vec::new();
         let mut total_supply: Option<u64> = None;
 
         const REPEATABLE: &[&str] = &[
@@ -92,6 +94,8 @@ impl GenesisFile {
             "bridge_operator",
             "bridged_asset",
             "vesting",
+            "lock",
+            "freeze",
         ];
         let mut seen: Vec<&str> = Vec::new();
         for field in &fields {
@@ -134,6 +138,8 @@ impl GenesisFile {
                 "validator" => {}
                 "account" => accounts.push(parse_account(field)?),
                 "vesting" => vesting.push(parse_vesting(field)?),
+                "lock" => locks.push(parse_vesting(field)?),
+                "freeze" => freezes.push(parse_freeze(field)?),
                 "guardian" => {
                     let id: [u8; 32] = from_hex(field.value.trim())
                         .ok()
@@ -394,6 +400,8 @@ impl GenesisFile {
             bridge_era: Some(governance_era(chain_binding, genesis_time)),
             bridge_exit_max_amount,
             vesting,
+            locks,
+            freezes,
         };
         let hash = genesis_hash(&chain_id, &message, slots, &genesis);
         Ok(GenesisFile {
@@ -651,9 +659,20 @@ fn parse_vesting(field: &Field) -> Result<GenesisVesting, String> {
     })
 }
 
+fn parse_freeze(field: &Field) -> Result<String, String> {
+    let address = field.value.trim().to_string();
+    let canonical = qtv_idfmt::parse_address(&address)
+        .ok()
+        .and_then(|payload| qtv_idfmt::render_address(&payload).ok());
+    if canonical.as_deref() != Some(address.as_str()) {
+        return Err(field.error("the freeze address is not a canonical Q address"));
+    }
+    Ok(address)
+}
+
 fn genesis_hash(chain_id: &str, message: &str, slots: u64, genesis: &Genesis) -> [u8; 32] {
     let mut buf: Vec<u8> = Vec::new();
-    buf.extend_from_slice(b"QTV-GENESIS-V9");
+    buf.extend_from_slice(b"QTV-GENESIS-V10");
     put_bytes(&mut buf, chain_id.as_bytes());
     put_bytes(&mut buf, message.as_bytes());
     buf.extend_from_slice(&genesis.genesis_time.to_le_bytes());
@@ -688,6 +707,24 @@ fn genesis_hash(chain_id: &str, message: &str, slots: u64, genesis: &Genesis) ->
         buf.extend_from_slice(&v.grant.liquid_at_tge.to_le_bytes());
         buf.extend_from_slice(&v.grant.cliff_time.to_le_bytes());
         buf.extend_from_slice(&v.grant.end_time.to_le_bytes());
+    }
+
+    let mut locks = genesis.locks.clone();
+    locks.sort_by(|a, b| a.address.cmp(&b.address));
+    buf.extend_from_slice(&(locks.len() as u64).to_le_bytes());
+    for v in &locks {
+        put_bytes(&mut buf, v.address.as_bytes());
+        buf.extend_from_slice(&v.grant.total.to_le_bytes());
+        buf.extend_from_slice(&v.grant.liquid_at_tge.to_le_bytes());
+        buf.extend_from_slice(&v.grant.cliff_time.to_le_bytes());
+        buf.extend_from_slice(&v.grant.end_time.to_le_bytes());
+    }
+
+    let mut freezes = genesis.freezes.clone();
+    freezes.sort();
+    buf.extend_from_slice(&(freezes.len() as u64).to_le_bytes());
+    for f in &freezes {
+        put_bytes(&mut buf, f.as_bytes());
     }
 
     let mut validators = genesis.validators.clone();
@@ -801,6 +838,8 @@ mod tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            locks: Vec::new(),
+            freezes: Vec::new(),
         }
     }
 

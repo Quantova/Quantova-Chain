@@ -60,6 +60,8 @@ fn a_devnet_of_keystore_backed_nodes_stands_up_and_finalizes() {
         bridge_era: None,
         bridge_exit_max_amount: None,
         vesting: Vec::new(),
+        locks: Vec::new(),
+        freezes: Vec::new(),
         declared_supply: None,
     };
 

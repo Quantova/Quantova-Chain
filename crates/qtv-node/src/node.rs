@@ -99,6 +99,8 @@ pub struct Genesis {
     pub bridge_era: Option<[u8; 32]>,
     pub bridge_exit_max_amount: Option<u128>,
     pub vesting: Vec<GenesisVesting>,
+    pub locks: Vec<GenesisVesting>,
+    pub freezes: Vec<String>,
 }
 
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -1650,7 +1652,7 @@ fn dispatch_vm(
     let value = wrapper.body().value();
     let in_asset = wrapper.body().in_asset();
     let native_debit = if in_asset.is_none() { value } else { 0 };
-    if account.balance < charged.saturating_add(native_debit) {
+    if ledger.spendable(&sender) < charged.saturating_add(native_debit) {
         return false;
     }
     let target = wrapper.body().call().target().to_string();

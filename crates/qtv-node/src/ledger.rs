@@ -108,6 +108,7 @@ const STAKE_POOL_TAG: &[u8] = b"qtv/stake/pool";
 const STAKE_TREASURY_TAG: &[u8] = b"qtv/stake/treasury";
 const SUPPLY_TAG: &[u8] = b"qtv/supply";
 const VESTING_TAG: &[u8] = b"qtv/vesting/";
+const BALANCE_LOCK_TAG: &[u8] = b"qtv/lock/";
 
 pub const FEE_BURN_BPS: u64 = 7_000;
 pub const FEE_PROPOSER_BPS: u64 = 1_000;
@@ -676,6 +677,13 @@ fn gov_lock_key(voter: &[u8; 32]) -> Key {
 fn vesting_key(id: &[u8; 32]) -> Key {
     let mut input = Vec::with_capacity(VESTING_TAG.len() + id.len());
     input.extend_from_slice(VESTING_TAG);
+    input.extend_from_slice(id);
+    sha3::sha3_256(&input)
+}
+
+fn balance_lock_key(id: &[u8; 32]) -> Key {
+    let mut input = Vec::with_capacity(BALANCE_LOCK_TAG.len() + id.len());
+    input.extend_from_slice(BALANCE_LOCK_TAG);
     input.extend_from_slice(id);
     sha3::sha3_256(&input)
 }
@@ -3519,6 +3527,55 @@ impl Ledger {
         match address_id(address) {
             Some(id) => {
                 self.set_vesting_grant(&id, grant);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn balance_lock(&self, address: &str) -> Option<VestingGrant> {
+        let id = address_id(address)?;
+        self.trie
+            .get(&balance_lock_key(&id))
+            .filter(|bytes| !bytes.is_empty())
+            .map(|bytes| from_bytes(bytes).expect("state holds a canonical balance lock"))
+    }
+
+    pub fn seed_balance_lock(&mut self, address: &str, lock: &VestingGrant) -> bool {
+        if self.execution_height != 0 {
+            return false;
+        }
+        match address_id(address) {
+            Some(id) => {
+                self.write_leaf(balance_lock_key(&id), to_bytes(lock));
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn locked_balance(&self, address: &str) -> u64 {
+        match self.balance_lock(address) {
+            Some(lock) => lock
+                .total
+                .saturating_sub(vesting_vested(&lock, self.execution_time())),
+            None => 0,
+        }
+    }
+
+    pub fn spendable(&self, address: &str) -> u64 {
+        self.account(address)
+            .balance
+            .saturating_sub(self.locked_balance(address))
+    }
+
+    pub fn seed_frozen(&mut self, address: &str) -> bool {
+        if self.execution_height != 0 {
+            return false;
+        }
+        match address_id(address) {
+            Some(id) => {
+                self.set_frozen(&id);
                 true
             }
             None => false,
