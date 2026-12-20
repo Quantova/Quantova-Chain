@@ -93,6 +93,7 @@ pub struct DevnetConfig {
     pub bridge_era: Option<[u8; 32]>,
     pub bridge_exit_max_amount: Option<u128>,
     pub vesting: Vec<GenesisVesting>,
+    pub declared_supply: Option<u64>,
 }
 
 impl DevnetConfig {
@@ -206,6 +207,7 @@ mod secret_redaction_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            declared_supply: None,
         };
 
         let rendered = format!("{config:?}");

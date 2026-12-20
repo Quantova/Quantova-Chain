@@ -52,6 +52,7 @@ fn config_with_slots(base: &std::path::Path, online: &[bool], slots: u64) -> Dev
         bridge_era: None,
         bridge_exit_max_amount: None,
         vesting: Vec::new(),
+        declared_supply: None,
     }
 }
 

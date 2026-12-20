@@ -87,6 +87,7 @@ fn a_genesis_of_independent_registrations_finalises_and_reproduces_no_peer_secre
         bridge_era: None,
         bridge_exit_max_amount: None,
         vesting: Vec::new(),
+        declared_supply: None,
     };
 
     let mut devnet =

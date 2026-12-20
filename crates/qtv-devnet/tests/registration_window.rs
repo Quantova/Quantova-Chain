@@ -42,6 +42,7 @@ fn config(base: &std::path::Path) -> DevnetConfig {
         bridge_era: None,
         bridge_exit_max_amount: None,
         vesting: Vec::new(),
+        declared_supply: None,
     }
 }
 

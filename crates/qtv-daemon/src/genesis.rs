@@ -54,6 +54,7 @@ pub struct GenesisFile {
     pub slots: u64,
     pub asset: String,
     pub hash: [u8; 32],
+    pub declared_supply: Option<u64>,
 }
 
 impl GenesisFile {
@@ -82,6 +83,7 @@ impl GenesisFile {
         let mut validators: Vec<ValidatorSpec> = Vec::new();
         let mut accounts: Vec<GenesisAccount> = Vec::new();
         let mut vesting: Vec<GenesisVesting> = Vec::new();
+        let mut total_supply: Option<u64> = None;
 
         const REPEATABLE: &[&str] = &[
             "validator",
@@ -117,6 +119,7 @@ impl GenesisFile {
                 }
                 "fee_native_unit" => native_unit = Some(field.u128("fee_native_unit")?),
                 "fee_max_native" => max_fee_native = Some(field.u64("fee_max_native")?),
+                "total_supply" => total_supply = Some(field.u64("total_supply")?),
                 "fee_deploy_treasury" => {
                     let payload: [u8; 32] = qtv_idfmt::parse_address(field.value.trim())
                         .ok()
@@ -369,6 +372,16 @@ impl GenesisFile {
             }
             Some(OperatorSet::new(operators, threshold))
         };
+        let mut seen_vesting: Vec<&str> = Vec::with_capacity(vesting.len());
+        for entry in &vesting {
+            if seen_vesting.contains(&entry.address.as_str()) {
+                return Err(format!(
+                    "genesis vesting address {} is listed more than once",
+                    entry.address
+                ));
+            }
+            seen_vesting.push(entry.address.as_str());
+        }
         let genesis = Genesis {
             fee_params,
             accounts,
@@ -390,6 +403,7 @@ impl GenesisFile {
             slots,
             asset,
             hash,
+            declared_supply: total_supply,
         })
     }
 }

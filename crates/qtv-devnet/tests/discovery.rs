@@ -38,6 +38,7 @@ fn chain_config(base: &std::path::Path, count: usize) -> DevnetConfig {
         bridge_era: None,
         bridge_exit_max_amount: None,
         vesting: Vec::new(),
+        declared_supply: None,
     }
 }
 

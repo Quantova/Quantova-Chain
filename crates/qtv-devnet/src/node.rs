@@ -224,6 +224,10 @@ pub enum RoundError {
         supply: u64,
         max: u64,
     },
+    GenesisSupplyMismatch {
+        computed: u64,
+        declared: u64,
+    },
     StateBehindBlocks {
         head: Height,
         committed: Option<Height>,
@@ -486,6 +490,14 @@ impl DevNode {
                 supply: genesis_supply,
                 max: u64::MAX,
             });
+        }
+        if let Some(declared) = devnet.declared_supply {
+            if genesis_supply != declared {
+                return Err(RoundError::GenesisSupplyMismatch {
+                    computed: genesis_supply,
+                    declared,
+                });
+            }
         }
 
         let secret = qtv_wipe::Zeroizing::new(node.secret);
@@ -4293,6 +4305,7 @@ mod registration_window_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            declared_supply: None,
         };
         DevNode::open(&nodes[0], &config).expect("node opens")
     }
@@ -4462,6 +4475,7 @@ mod finality_gate_tests {
             bridge_era: None,
             bridge_exit_max_amount: None,
             vesting: Vec::new(),
+            declared_supply: None,
         };
         let mut opened: Vec<DevNode> = nodes
             .iter()
