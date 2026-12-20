@@ -120,6 +120,7 @@ fn zero_value_target(recipient: &str) -> bool {
     }
     [
         crate::ledger::stake_claim_address(),
+        crate::ledger::vesting_claim_address(),
         crate::ledger::stake_exit_address(),
         crate::ledger::stake_withdraw_address(),
         crate::ledger::bridge_freeze_address(),

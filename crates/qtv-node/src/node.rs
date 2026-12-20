@@ -81,6 +81,12 @@ pub struct GenesisBridgedAsset {
     pub requires_stark: bool,
 }
 
+#[derive(Clone, Debug)]
+pub struct GenesisVesting {
+    pub address: String,
+    pub grant: crate::ledger::VestingGrant,
+}
+
 pub struct Genesis {
     pub fee_params: FeeParams,
     pub accounts: Vec<GenesisAccount>,
@@ -92,6 +98,7 @@ pub struct Genesis {
     pub bridged_assets: Vec<GenesisBridgedAsset>,
     pub bridge_era: Option<[u8; 32]>,
     pub bridge_exit_max_amount: Option<u128>,
+    pub vesting: Vec<GenesisVesting>,
 }
 
 #[cfg(any(test, feature = "test-fixtures"))]
@@ -1108,6 +1115,8 @@ pub(crate) fn transfer_dispatchable(
         ledger.bridge_unfreeze_admissible(&plan.sender, plan.fee)
     } else if recipient == crate::ledger::stake_claim_address() {
         true
+    } else if recipient == crate::ledger::vesting_claim_address() {
+        true
     } else {
         !ledger.is_blacklisted(recipient)
     }
@@ -1848,6 +1857,7 @@ fn execute_ordered_across(
     let verified = verify_signatures(ledger, candidates, verify_cores);
     let stake_address = crate::ledger::stake_system_address();
     let claim_address = crate::ledger::stake_claim_address();
+    let vesting_claim_address = crate::ledger::vesting_claim_address();
     let exit_address = crate::ledger::stake_exit_address();
     let withdraw_address = crate::ledger::stake_withdraw_address();
     let gov_address = crate::ledger::gov_system_address();
@@ -2035,6 +2045,14 @@ fn execute_ordered_across(
         }
         if plan.recipient == claim_address {
             if ledger.apply_atomic(|l| l.claim_with_fee(&plan.sender, plan.fee, day)) {
+                included.push(wrapper.clone());
+            }
+            continue;
+        }
+        if plan.recipient == vesting_claim_address {
+            if ledger
+                .apply_atomic(|l| l.claim_vesting_with_fee(&plan.sender, plan.fee, now_seconds))
+            {
                 included.push(wrapper.clone());
             }
             continue;

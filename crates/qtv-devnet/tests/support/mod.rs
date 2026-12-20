@@ -89,6 +89,8 @@ pub fn config_with_fanout(
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: None,
+        vesting: Vec::new(),
+        declared_supply: None,
     }
 }
 

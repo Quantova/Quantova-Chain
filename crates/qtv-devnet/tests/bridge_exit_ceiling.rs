@@ -39,6 +39,8 @@ fn devnet_with_ceiling(tag: &str, ceiling: Option<u128>) -> Devnet<qtv_net::Dupl
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: ceiling,
+        vesting: Vec::new(),
+        declared_supply: None,
     };
     Devnet::over_duplex(config).expect("the devnet stands up")
 }

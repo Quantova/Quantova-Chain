@@ -59,6 +59,8 @@ fn a_devnet_of_keystore_backed_nodes_stands_up_and_finalizes() {
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: None,
+        vesting: Vec::new(),
+        declared_supply: None,
     };
 
     let mut devnet =

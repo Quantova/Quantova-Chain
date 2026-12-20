@@ -43,6 +43,8 @@ fn single_node(base: &Path) -> DevnetConfig {
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: None,
+        vesting: Vec::new(),
+        declared_supply: None,
     }
 }
 
