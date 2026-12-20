@@ -53,6 +53,7 @@ fn config_with_accounts(base: &Path, accounts: Vec<GenesisAccount>) -> DevnetCon
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: None,
+        vesting: Vec::new(),
     }
 }
 

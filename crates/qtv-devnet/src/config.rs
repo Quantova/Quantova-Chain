@@ -7,7 +7,7 @@ use qtv_governance::GuardianSet;
 use qtv_node::bridge::OperatorSet;
 use qtv_node::consensus::ValidatorRegistration;
 use qtv_node::fee::FeeParams;
-use qtv_node::node::{Genesis, GenesisAccount, GenesisBridgedAsset, ValidatorSpec};
+use qtv_node::node::{Genesis, GenesisAccount, GenesisBridgedAsset, GenesisVesting, ValidatorSpec};
 
 #[derive(Clone)]
 pub struct NodeConfig {
@@ -92,6 +92,7 @@ pub struct DevnetConfig {
     pub bridged_assets: Vec<GenesisBridgedAsset>,
     pub bridge_era: Option<[u8; 32]>,
     pub bridge_exit_max_amount: Option<u128>,
+    pub vesting: Vec<GenesisVesting>,
 }
 
 impl DevnetConfig {
@@ -140,6 +141,7 @@ impl DevnetConfig {
             bridged_assets: self.bridged_assets.clone(),
             bridge_era: self.bridge_era,
             bridge_exit_max_amount: self.bridge_exit_max_amount,
+            vesting: self.vesting.clone(),
         }
     }
 }
@@ -203,6 +205,7 @@ mod secret_redaction_tests {
             bridged_assets: Vec::new(),
             bridge_era: None,
             bridge_exit_max_amount: None,
+            vesting: Vec::new(),
         };
 
         let rendered = format!("{config:?}");

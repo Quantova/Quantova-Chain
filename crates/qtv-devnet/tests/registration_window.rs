@@ -41,6 +41,7 @@ fn config(base: &std::path::Path) -> DevnetConfig {
         bridged_assets: vec![],
         bridge_era: None,
         bridge_exit_max_amount: None,
+        vesting: Vec::new(),
     }
 }
 

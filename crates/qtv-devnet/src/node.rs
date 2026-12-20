@@ -420,6 +420,17 @@ pub struct DevNode {
     genesis_supply: u64,
 }
 
+fn vesting_escrow_total(genesis: &Genesis) -> u64 {
+    let mut by_addr: std::collections::BTreeMap<&str, (u64, u64)> =
+        std::collections::BTreeMap::new();
+    for v in &genesis.vesting {
+        by_addr.insert(v.address.as_str(), (v.grant.total, v.grant.claimed));
+    }
+    by_addr.values().fold(0u64, |acc, (total, claimed)| {
+        acc.saturating_add(total.saturating_sub(*claimed))
+    })
+}
+
 fn genesis_supply_value(genesis: &Genesis, roster: &[ValidatorRegistration]) -> u64 {
     let mut supply: u64 = 0;
     for account in &genesis.accounts {
@@ -430,6 +441,7 @@ fn genesis_supply_value(genesis: &Genesis, roster: &[ValidatorRegistration]) -> 
         let bond = v.stake.saturating_mul(qtv_staking::NATIVE_UNIT as u64);
         supply = supply.saturating_add(bond);
     }
+    supply = supply.saturating_add(vesting_escrow_total(genesis));
     supply
 }
 
@@ -622,6 +634,18 @@ impl DevNode {
             self.state_store
                 .put_account(account_key(&account.address), to_bytes(&funded))?;
             supply = supply.saturating_add(account.balance);
+        }
+        for v in &genesis.vesting {
+            self.ledger.seed_vesting_grant(&v.address, &v.grant);
+        }
+        let escrow_total: u64 = vesting_escrow_total(genesis);
+        if escrow_total > 0 {
+            let escrow = qtv_node::ledger::vesting_escrow_address();
+            let funded = Account::funded(escrow_total, 0, Vec::new());
+            self.ledger.set_account(&escrow, &funded);
+            self.state_store
+                .put_account(account_key(&escrow), to_bytes(&funded))?;
+            supply = supply.saturating_add(escrow_total);
         }
         for (key, value) in self.ledger.seed_grants_account() {
             self.state_store.put_account(key, value)?;
@@ -4095,6 +4119,7 @@ mod tests {
             bridged_assets: Vec::new(),
             bridge_era: None,
             bridge_exit_max_amount: None,
+            vesting: Vec::new(),
         };
         assert_eq!(
             genesis_supply_value(&genesis, &[]),
@@ -4267,6 +4292,7 @@ mod registration_window_tests {
             bridged_assets: vec![],
             bridge_era: None,
             bridge_exit_max_amount: None,
+            vesting: Vec::new(),
         };
         DevNode::open(&nodes[0], &config).expect("node opens")
     }
@@ -4435,6 +4461,7 @@ mod finality_gate_tests {
             bridged_assets: vec![],
             bridge_era: None,
             bridge_exit_max_amount: None,
+            vesting: Vec::new(),
         };
         let mut opened: Vec<DevNode> = nodes
             .iter()

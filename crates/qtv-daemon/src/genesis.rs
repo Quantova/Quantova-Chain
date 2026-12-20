@@ -10,7 +10,10 @@ use qtv_devnet::config::DEFAULT_SLOTS;
 use qtv_governance::GuardianSet;
 use qtv_node::bridge::{operator_pop_ok, OperatorSet};
 use qtv_node::fee::{asset_tag, FeeParams};
-use qtv_node::node::{Genesis, GenesisAccount, GenesisBridgedAsset, Root, ValidatorSpec};
+use qtv_node::ledger::VestingGrant;
+use qtv_node::node::{
+    Genesis, GenesisAccount, GenesisBridgedAsset, GenesisVesting, Root, ValidatorSpec,
+};
 
 use crate::config::{parse_kv, Field};
 use crate::util::from_hex;
@@ -78,6 +81,7 @@ impl GenesisFile {
         let mut bridged: Vec<GenesisBridgedAsset> = Vec::new();
         let mut validators: Vec<ValidatorSpec> = Vec::new();
         let mut accounts: Vec<GenesisAccount> = Vec::new();
+        let mut vesting: Vec<GenesisVesting> = Vec::new();
 
         const REPEATABLE: &[&str] = &[
             "validator",
@@ -85,6 +89,7 @@ impl GenesisFile {
             "guardian",
             "bridge_operator",
             "bridged_asset",
+            "vesting",
         ];
         let mut seen: Vec<&str> = Vec::new();
         for field in &fields {
@@ -125,6 +130,7 @@ impl GenesisFile {
                 }
                 "validator" => {}
                 "account" => accounts.push(parse_account(field)?),
+                "vesting" => vesting.push(parse_vesting(field)?),
                 "guardian" => {
                     let id: [u8; 32] = from_hex(field.value.trim())
                         .ok()
@@ -374,6 +380,7 @@ impl GenesisFile {
             bridged_assets: bridged,
             bridge_era: Some(governance_era(chain_binding, genesis_time)),
             bridge_exit_max_amount,
+            vesting,
         };
         let hash = genesis_hash(&chain_id, &message, slots, &genesis);
         Ok(GenesisFile {
@@ -585,9 +592,54 @@ fn parse_account(field: &Field) -> Result<GenesisAccount, String> {
     })
 }
 
+fn parse_vesting(field: &Field) -> Result<GenesisVesting, String> {
+    let parts: Vec<&str> = field.value.split_whitespace().collect();
+    if parts.len() != 5 {
+        return Err(field.error(
+            "a vesting grant is '<address> <total> <liquid_at_tge> <cliff_unix_seconds> \
+             <end_unix_seconds>'",
+        ));
+    }
+    let address = parts[0].to_string();
+    let canonical = qtv_idfmt::parse_address(&address)
+        .ok()
+        .and_then(|payload| qtv_idfmt::render_address(&payload).ok());
+    if canonical.as_deref() != Some(address.as_str()) {
+        return Err(field.error("the vesting address is not a canonical Q address"));
+    }
+    let total: u64 = parts[1]
+        .parse()
+        .map_err(|_| field.error("the vesting total is not a number"))?;
+    let liquid_at_tge: u64 = parts[2]
+        .parse()
+        .map_err(|_| field.error("the vesting liquid_at_tge is not a number"))?;
+    let cliff_time: u64 = parts[3]
+        .parse()
+        .map_err(|_| field.error("the vesting cliff is not a number"))?;
+    let end_time: u64 = parts[4]
+        .parse()
+        .map_err(|_| field.error("the vesting end is not a number"))?;
+    if liquid_at_tge > total {
+        return Err(field.error("the vesting liquid_at_tge exceeds the total"));
+    }
+    if end_time < cliff_time {
+        return Err(field.error("the vesting end is before the cliff"));
+    }
+    Ok(GenesisVesting {
+        address,
+        grant: VestingGrant {
+            total,
+            liquid_at_tge,
+            cliff_time,
+            end_time,
+            claimed: 0,
+        },
+    })
+}
+
 fn genesis_hash(chain_id: &str, message: &str, slots: u64, genesis: &Genesis) -> [u8; 32] {
     let mut buf: Vec<u8> = Vec::new();
-    buf.extend_from_slice(b"QTV-GENESIS-V8");
+    buf.extend_from_slice(b"QTV-GENESIS-V9");
     put_bytes(&mut buf, chain_id.as_bytes());
     put_bytes(&mut buf, message.as_bytes());
     buf.extend_from_slice(&genesis.genesis_time.to_le_bytes());
@@ -611,6 +663,17 @@ fn genesis_hash(chain_id: &str, message: &str, slots: u64, genesis: &Genesis) ->
             buf.extend_from_slice(&ceiling.to_le_bytes());
         }
         None => buf.push(0),
+    }
+
+    let mut vesting = genesis.vesting.clone();
+    vesting.sort_by(|a, b| a.address.cmp(&b.address));
+    buf.extend_from_slice(&(vesting.len() as u64).to_le_bytes());
+    for v in &vesting {
+        put_bytes(&mut buf, v.address.as_bytes());
+        buf.extend_from_slice(&v.grant.total.to_le_bytes());
+        buf.extend_from_slice(&v.grant.liquid_at_tge.to_le_bytes());
+        buf.extend_from_slice(&v.grant.cliff_time.to_le_bytes());
+        buf.extend_from_slice(&v.grant.end_time.to_le_bytes());
     }
 
     let mut validators = genesis.validators.clone();
@@ -723,6 +786,7 @@ mod tests {
             bridged_assets: Vec::new(),
             bridge_era: None,
             bridge_exit_max_amount: None,
+            vesting: Vec::new(),
         }
     }
 

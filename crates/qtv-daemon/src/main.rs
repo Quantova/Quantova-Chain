@@ -303,6 +303,7 @@ fn build_devnet(genesis_file: &genesis::GenesisFile) -> DevnetConfig {
         bridged_assets: genesis_file.genesis.bridged_assets.clone(),
         bridge_era: Some(genesis_file.hash),
         bridge_exit_max_amount: genesis_file.genesis.bridge_exit_max_amount,
+        vesting: genesis_file.genesis.vesting.clone(),
     }
 }
 

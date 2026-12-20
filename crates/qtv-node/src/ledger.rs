@@ -55,6 +55,37 @@ impl Decode for Account {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct VestingGrant {
+    pub total: u64,
+    pub liquid_at_tge: u64,
+    pub cliff_time: u64,
+    pub end_time: u64,
+    pub claimed: u64,
+}
+
+impl Encode for VestingGrant {
+    fn encode(&self, encoder: &mut Encoder) {
+        self.total.encode(encoder);
+        self.liquid_at_tge.encode(encoder);
+        self.cliff_time.encode(encoder);
+        self.end_time.encode(encoder);
+        self.claimed.encode(encoder);
+    }
+}
+
+impl Decode for VestingGrant {
+    fn decode(decoder: &mut Decoder<'_>) -> Result<Self, Error> {
+        Ok(VestingGrant {
+            total: u64::decode(decoder)?,
+            liquid_at_tge: u64::decode(decoder)?,
+            cliff_time: u64::decode(decoder)?,
+            end_time: u64::decode(decoder)?,
+            claimed: u64::decode(decoder)?,
+        })
+    }
+}
+
 const ACCOUNT_TAG: &[u8] = b"qtv/account/";
 const ACCOUNT_UNPARSED_TAG: &[u8] = b"qtv/account-unparsed/";
 const _: () = assert!(
@@ -76,6 +107,7 @@ const STAKE_REWARDS_TAG: &[u8] = b"qtv/stake/rewards/";
 const STAKE_POOL_TAG: &[u8] = b"qtv/stake/pool";
 const STAKE_TREASURY_TAG: &[u8] = b"qtv/stake/treasury";
 const SUPPLY_TAG: &[u8] = b"qtv/supply";
+const VESTING_TAG: &[u8] = b"qtv/vesting/";
 
 pub const FEE_BURN_BPS: u64 = 7_000;
 pub const FEE_PROPOSER_BPS: u64 = 1_000;
@@ -638,6 +670,38 @@ fn gov_lock_key(voter: &[u8; 32]) -> Key {
     input.extend_from_slice(GOV_LOCK_TAG);
     input.extend_from_slice(voter);
     sha3::sha3_256(&input)
+}
+
+fn vesting_key(id: &[u8; 32]) -> Key {
+    let mut input = Vec::with_capacity(VESTING_TAG.len() + id.len());
+    input.extend_from_slice(VESTING_TAG);
+    input.extend_from_slice(id);
+    sha3::sha3_256(&input)
+}
+
+fn vesting_vested(grant: &VestingGrant, now: u64) -> u64 {
+    let lockable = grant.total.saturating_sub(grant.liquid_at_tge);
+    if lockable == 0 || now >= grant.end_time {
+        return grant.total;
+    }
+    if now < grant.cliff_time || grant.end_time <= grant.cliff_time {
+        return grant.liquid_at_tge;
+    }
+    let span = u128::from(grant.end_time - grant.cliff_time);
+    let elapsed = u128::from(now - grant.cliff_time);
+    let vested_lockable =
+        (u128::from(lockable).saturating_mul(elapsed) / span).min(u128::from(lockable)) as u64;
+    grant.liquid_at_tge.saturating_add(vested_lockable)
+}
+
+pub fn vesting_escrow_address() -> String {
+    static VESTING_ESCROW_ADDRESS: OnceLock<String> = OnceLock::new();
+    cached_address(&VESTING_ESCROW_ADDRESS, b"qtv/vesting/escrow")
+}
+
+pub fn vesting_claim_address() -> String {
+    static VESTING_CLAIM_ADDRESS: OnceLock<String> = OnceLock::new();
+    cached_address(&VESTING_CLAIM_ADDRESS, b"qtv/vesting/claim")
 }
 
 pub fn gov_system_address() -> String {
@@ -3429,6 +3493,89 @@ impl Ledger {
 
     fn clear_gov_lock(&mut self, voter: &[u8; 32]) {
         self.write_leaf(gov_lock_key(voter), Vec::new());
+    }
+
+    pub fn vesting_grant(&self, address: &str) -> Option<VestingGrant> {
+        let id = address_id(address)?;
+        self.trie
+            .get(&vesting_key(&id))
+            .filter(|bytes| !bytes.is_empty())
+            .map(|bytes| from_bytes(bytes).expect("state holds a canonical vesting grant"))
+    }
+
+    fn set_vesting_grant(&mut self, id: &[u8; 32], grant: &VestingGrant) {
+        self.write_leaf(vesting_key(id), to_bytes(grant));
+    }
+
+    fn clear_vesting_grant(&mut self, id: &[u8; 32]) {
+        self.write_leaf(vesting_key(id), Vec::new());
+    }
+
+    pub fn seed_vesting_grant(&mut self, address: &str, grant: &VestingGrant) -> bool {
+        if self.execution_height != 0 {
+            return false;
+        }
+        match address_id(address) {
+            Some(id) => {
+                self.set_vesting_grant(&id, grant);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn claimable_vesting(&self, address: &str, now: u64) -> u64 {
+        match self.vesting_grant(address) {
+            Some(grant) => vesting_vested(&grant, now).saturating_sub(grant.claimed),
+            None => 0,
+        }
+    }
+
+    pub fn claim_vesting(&mut self, address: &str, now: u64) -> u64 {
+        let id = match address_id(address) {
+            Some(id) => id,
+            None => return 0,
+        };
+        let mut grant = match self.vesting_grant(address) {
+            Some(grant) => grant,
+            None => return 0,
+        };
+        let amount = vesting_vested(&grant, now).saturating_sub(grant.claimed);
+        if amount == 0 {
+            return 0;
+        }
+        let escrow = vesting_escrow_address();
+        if self.account(&escrow).balance < amount {
+            return 0;
+        }
+        self.apply_balance_delta(&escrow, -(i128::from(amount)));
+        self.apply_balance_delta(address, i128::from(amount));
+        grant.claimed = grant.claimed.saturating_add(amount);
+        if grant.claimed >= grant.total {
+            self.clear_vesting_grant(&id);
+        } else {
+            self.set_vesting_grant(&id, &grant);
+        }
+        amount
+    }
+
+    pub fn claim_vesting_with_fee(&mut self, address: &str, fee: u64, now: u64) -> bool {
+        if self.vesting_grant(address).is_none() {
+            return false;
+        }
+        let credited = self.claim_vesting(address, now);
+        if credited == 0 {
+            return false;
+        }
+        let mut account = self.account(address);
+        if account.balance < fee {
+            return false;
+        }
+        account.balance -= fee;
+        account.nonce += 1;
+        self.set_account(address, &account);
+        self.collect_fee(fee);
+        true
     }
 
     pub(crate) fn is_protected_account(&self, addr: &[u8]) -> bool {

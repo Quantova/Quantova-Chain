@@ -172,6 +172,7 @@ pub fn execute_parallel(
     let day = now_seconds / 86_400;
     let stake_address = crate::ledger::stake_system_address();
     let claim_address = crate::ledger::stake_claim_address();
+    let vesting_claim_address = crate::ledger::vesting_claim_address();
     let exit_address = crate::ledger::stake_exit_address();
     let withdraw_address = crate::ledger::stake_withdraw_address();
     let gov_address = crate::ledger::gov_system_address();
@@ -187,6 +188,7 @@ pub fn execute_parallel(
             || target == grants_address.as_str()
             || target == stake_address.as_str()
             || target == claim_address.as_str()
+            || target == vesting_claim_address.as_str()
             || target == exit_address.as_str()
             || target == withdraw_address.as_str()
             || target == gov_address.as_str()
