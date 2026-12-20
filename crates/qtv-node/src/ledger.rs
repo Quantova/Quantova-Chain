@@ -985,6 +985,10 @@ impl Ledger {
         } else {
             self.debit_staked(existing - amount);
         }
+        if self.execution_height == 0 {
+            let seeded = self.total_staked();
+            self.set_total_staked_active(seeded);
+        }
         Some((stake_bond_key(&id), to_bytes(&bond)))
     }
 
