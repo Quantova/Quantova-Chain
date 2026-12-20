@@ -75,6 +75,8 @@ pub enum Request {
     RosterProof(u64),
     AccountProof(String),
     ValidatorSet(u64),
+    Vesting(String),
+    Frozen(String),
 }
 
 pub struct ClientError {
@@ -125,6 +127,8 @@ pub fn build_request(method: &str, body: &Json) -> Result<Request, ClientError> 
         "chain_params" => Ok(Request::ChainParams),
         "staking_state" => Ok(Request::StakingState),
         "get_account" => Ok(Request::Account(string_field(body, "address")?)),
+        "get_vesting" => Ok(Request::Vesting(string_field(body, "address")?)),
+        "is_frozen" => Ok(Request::Frozen(string_field(body, "address")?)),
         "get_transaction" => {
             let tx_id = string_field(body, "tx_id")?;
             if tx_id.len() > MAX_TX_ID_CHARS {
@@ -388,6 +392,8 @@ pub fn is_ledger_read(request: &Request) -> bool {
             | Request::GovernanceReferenda
             | Request::Validators
             | Request::ChainParams
+            | Request::Vesting(_)
+            | Request::Frozen(_)
     )
 }
 
@@ -409,6 +415,8 @@ pub fn handle_ledger(ledger: &Ledger, request: &Request) -> Option<Result<Json, 
         Request::GovernanceReferenda => Ok(governance_referenda(ledger)),
         Request::Validators => Ok(validators(ledger)),
         Request::ChainParams => Ok(chain_params(ledger)),
+        Request::Vesting(address) => vesting(ledger, address),
+        Request::Frozen(address) => frozen(ledger, address),
         _ => return None,
     })
 }
@@ -1060,6 +1068,44 @@ fn account(ledger: &Ledger, address: &str) -> Result<Json, ClientError> {
         ("balance", Json::str(account.balance.to_string())),
         ("scheme", Json::Int(account.scheme as u64)),
         ("has_key", Json::Bool(account.has_key())),
+    ]))
+}
+
+fn vesting(ledger: &Ledger, address: &str) -> Result<Json, ClientError> {
+    if qtv_idfmt::parse_address(address).is_err() {
+        return Err(ClientError::bad(
+            "bad_address",
+            "the address is not a q1 Bech32m address",
+        ));
+    }
+    match ledger.vesting_grant(address) {
+        Some(grant) => Ok(object(vec![
+            ("address", Json::str(address)),
+            ("has_grant", Json::Bool(true)),
+            ("total", Json::str(grant.total.to_string())),
+            ("liquid_at_tge", Json::str(grant.liquid_at_tge.to_string())),
+            ("cliff_time", Json::Int(grant.cliff_time)),
+            ("end_time", Json::Int(grant.end_time)),
+            ("claimed", Json::str(grant.claimed.to_string())),
+        ])),
+        None => Ok(object(vec![
+            ("address", Json::str(address)),
+            ("has_grant", Json::Bool(false)),
+        ])),
+    }
+}
+
+fn frozen(ledger: &Ledger, address: &str) -> Result<Json, ClientError> {
+    if qtv_idfmt::parse_address(address).is_err() {
+        return Err(ClientError::bad(
+            "bad_address",
+            "the address is not a q1 Bech32m address",
+        ));
+    }
+    Ok(object(vec![
+        ("address", Json::str(address)),
+        ("frozen", Json::Bool(ledger.is_frozen(address))),
+        ("blacklisted", Json::Bool(ledger.is_blacklisted(address))),
     ]))
 }
 
