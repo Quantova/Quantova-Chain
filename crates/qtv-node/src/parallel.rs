@@ -205,6 +205,7 @@ pub fn execute_parallel(
             || ledger.is_blacklisted(sender)
             || ledger.is_blacklisted(target)
             || ledger.is_frozen(sender)
+            || ledger.locked_balance(sender) != 0
             || crate::node::is_vm_op(ledger, wrapper)
             || !qtv_tx::addresses_parse(wrapper.body())
     }) {

@@ -656,6 +656,7 @@ impl DevNode {
         for addr in &genesis.freezes {
             self.ledger.seed_frozen(addr);
         }
+        self.ledger.set_execution_time(self.genesis_time);
         let escrow_total: u64 = vesting_escrow_total(genesis);
         if escrow_total > 0 {
             let escrow = qtv_node::ledger::vesting_escrow_address();
@@ -727,6 +728,13 @@ impl DevNode {
         if !genesis.guardians.members.is_empty() {
             let (guardian_key, guardian_value) = self.ledger.seed_guardian_set(&genesis.guardians);
             self.state_store.put_account(guardian_key, guardian_value)?;
+        }
+        let pinned = genesis_supply_value(genesis, &self.base_roster);
+        if supply != pinned {
+            return Err(RoundError::GenesisSupplyMismatch {
+                computed: supply,
+                declared: pinned,
+            });
         }
         let (supply_key, supply_value) = self.ledger.seed_supply(supply);
         self.state_store.put_account(supply_key, supply_value)?;
@@ -1160,6 +1168,7 @@ impl DevNode {
         }
         self.parent_header_hash = header.hash();
         self.parent_time = header.time();
+        self.ledger.set_execution_time(header.time());
         self.parent_val = Parent::Value(header_value(&self.parent_header_hash));
         self.beacon = Beacon::from_seed(*header.beacon_seed());
         let head_epoch = self.consensus.epoch_for(head);
@@ -1213,11 +1222,20 @@ impl DevNode {
             self.beacon.advance_from_reveals(slot, &reveals)
         };
         self.height = head + 1;
-        if let Some((height, view)) = self.sign_guard.as_ref().and_then(SignGuard::mark) {
-            if height == self.height {
-                self.view = view;
+        let mut restored_view = self.view;
+        for (height, view) in [
+            self.sign_guard.as_ref().and_then(SignGuard::mark),
+            self.prevote_guard.as_ref().and_then(PrevoteGuard::mark),
+            self.proposal_guard.as_ref().and_then(PrevoteGuard::mark),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if height == self.height && view > restored_view {
+                restored_view = view;
             }
         }
+        self.view = restored_view;
         *self.selection_cache.borrow_mut() = None;
         self.refresh_committee();
         Ok(())

@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "q-vrf"
 version = "0.1.0"
-source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=c3a51eaa31b638402f186e3b87fa160ba5488846#c3a51eaa31b638402f186e3b87fa160ba5488846"
+source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=a8c769a77063524e612b02a312f935ac5d36db64#a8c769a77063524e612b02a312f935ac5d36db64"
 dependencies = [
  "qtv-crypto",
 ]
@@ -22,7 +22,7 @@ dependencies = [
 [[package]]
 name = "qtv-attest"
 version = "0.1.0"
-source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=c3a51eaa31b638402f186e3b87fa160ba5488846#c3a51eaa31b638402f186e3b87fa160ba5488846"
+source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=a8c769a77063524e612b02a312f935ac5d36db64#a8c769a77063524e612b02a312f935ac5d36db64"
 dependencies = [
  "qtv-bft",
  "qtv-crypto",
@@ -32,7 +32,7 @@ dependencies = [
 [[package]]
 name = "qtv-bft"
 version = "0.1.0"
-source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=c3a51eaa31b638402f186e3b87fa160ba5488846#c3a51eaa31b638402f186e3b87fa160ba5488846"
+source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=a8c769a77063524e612b02a312f935ac5d36db64#a8c769a77063524e612b02a312f935ac5d36db64"
 dependencies = [
  "qtv-crypto",
 ]
@@ -53,8 +53,8 @@ version = "0.1.0"
 
 [[package]]
 name = "qtv-crypto"
-version = "0.6.0"
-source = "git+https://github.com/Quantova/Q-Crypto.git?rev=38f41dede65ed1918e89402c61b711defe16ae26#38f41dede65ed1918e89402c61b711defe16ae26"
+version = "0.6.5"
+source = "git+https://github.com/Quantova/Q-Crypto.git?rev=fa3dbad6e27dadba952df9291b98e30c51f99ca9#fa3dbad6e27dadba952df9291b98e30c51f99ca9"
 
 [[package]]
 name = "qtv-devnet"
@@ -144,7 +144,7 @@ dependencies = [
 [[package]]
 name = "qtv-sampler"
 version = "0.1.0"
-source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=c3a51eaa31b638402f186e3b87fa160ba5488846#c3a51eaa31b638402f186e3b87fa160ba5488846"
+source = "git+https://github.com/Quantova/QRC-CONSENSUS.git?rev=a8c769a77063524e612b02a312f935ac5d36db64#a8c769a77063524e612b02a312f935ac5d36db64"
 dependencies = [
  "q-vrf",
  "qtv-crypto",
@@ -188,7 +188,7 @@ dependencies = [
 [[package]]
 name = "qtv-vm"
 version = "0.2.0"
-source = "git+https://github.com/Quantova/QVM.git?rev=4a7854f25ea56d6df69addc314675c9e75f3b3bc#4a7854f25ea56d6df69addc314675c9e75f3b3bc"
+source = "git+https://github.com/Quantova/QVM.git?rev=1dcb2117540b066ea6f4cf1421dc285f52a854e6#1dcb2117540b066ea6f4cf1421dc285f52a854e6"
 dependencies = [
  "qtv-crypto",
 ]

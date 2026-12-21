@@ -11,7 +11,7 @@ publish = false
 description = "The block header, body, transaction root, and block id for the Quantova stack."
 
 [dependencies]
-qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "38f41dede65ed1918e89402c61b711defe16ae26" }
+qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "fa3dbad6e27dadba952df9291b98e30c51f99ca9" }
 qtv-codec = { path = "../qtv-codec" }
 qtv-tx = { path = "../qtv-tx" }
 qtv-idfmt = { path = "../qtv-idfmt" }

@@ -1280,10 +1280,7 @@ fn dispatch_bridge_mint(
         Some(fact) => fact,
         None => return false,
     };
-    if !ledger.bridge_mint(&fact) {
-        return false;
-    }
-    true
+    ledger.bridge_mint(&fact)
 }
 
 pub(crate) fn is_bridge_settle(wrapper: &Wrapper) -> bool {
@@ -1856,6 +1853,7 @@ fn execute_ordered_across(
     max_bytes: usize,
 ) -> (Vec<Wrapper>, Vec<usize>) {
     let day = now_seconds / 86_400;
+    ledger.set_execution_time(now_seconds);
     let verified = verify_signatures(ledger, candidates, verify_cores);
     let stake_address = crate::ledger::stake_system_address();
     let claim_address = crate::ledger::stake_claim_address();

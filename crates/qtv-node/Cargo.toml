@@ -22,11 +22,11 @@ qtv-block = { path = "../qtv-block" }
 qtv-state = { path = "../qtv-state" }
 qtv-staking = { path = "../qtv-staking" }
 qtv-governance = { path = "../qtv-governance" }
-qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "38f41dede65ed1918e89402c61b711defe16ae26" }
-qtv-vm = { git = "https://github.com/Quantova/QVM.git", rev = "4a7854f25ea56d6df69addc314675c9e75f3b3bc" }
-qtv-bft = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "c3a51eaa31b638402f186e3b87fa160ba5488846" }
-qtv-sampler = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "c3a51eaa31b638402f186e3b87fa160ba5488846" }
-qtv-attest = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "c3a51eaa31b638402f186e3b87fa160ba5488846" }
+qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "fa3dbad6e27dadba952df9291b98e30c51f99ca9" }
+qtv-vm = { git = "https://github.com/Quantova/QVM.git", rev = "1dcb2117540b066ea6f4cf1421dc285f52a854e6" }
+qtv-bft = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "a8c769a77063524e612b02a312f935ac5d36db64" }
+qtv-sampler = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "a8c769a77063524e612b02a312f935ac5d36db64" }
+qtv-attest = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "a8c769a77063524e612b02a312f935ac5d36db64" }
 
 [dev-dependencies]
 qtv-node = { path = ".", features = ["test-fixtures"] }

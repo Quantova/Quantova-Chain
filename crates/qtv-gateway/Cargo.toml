@@ -18,9 +18,9 @@ qtv-tx = { path = "../qtv-tx" }
 qtv-codec = { path = "../qtv-codec" }
 qtv-block = { path = "../qtv-block" }
 qtv-idfmt = { path = "../qtv-idfmt" }
-qtv-vm = { git = "https://github.com/Quantova/QVM.git", rev = "4a7854f25ea56d6df69addc314675c9e75f3b3bc" }
+qtv-vm = { git = "https://github.com/Quantova/QVM.git", rev = "1dcb2117540b066ea6f4cf1421dc285f52a854e6" }
 
-qtv-bft = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "c3a51eaa31b638402f186e3b87fa160ba5488846" }
+qtv-bft = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "a8c769a77063524e612b02a312f935ac5d36db64" }
 
 [dev-dependencies]
 qtv-devnet = { path = "../qtv-devnet", features = ["test-fixtures"] }

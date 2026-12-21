@@ -19,7 +19,7 @@ qtv-account = { path = "../qtv-account" }
 qtv-idfmt = { path = "../qtv-idfmt" }
 
 qtv-node = { path = "../qtv-node" }
-qtv-attest = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "c3a51eaa31b638402f186e3b87fa160ba5488846" }
+qtv-attest = { git = "https://github.com/Quantova/QRC-CONSENSUS.git", rev = "a8c769a77063524e612b02a312f935ac5d36db64" }
 qtv-tx = { path = "../qtv-tx" }
 qtv-governance = { path = "../qtv-governance" }
 
@@ -31,7 +31,7 @@ qtv-devnet = { path = "../qtv-devnet" }
 
 qtv-gateway = { path = "../qtv-gateway" }
 
-qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "38f41dede65ed1918e89402c61b711defe16ae26" }
+qtv-crypto = { git = "https://github.com/Quantova/Q-Crypto.git", rev = "fa3dbad6e27dadba952df9291b98e30c51f99ca9" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -388,6 +388,33 @@ impl GenesisFile {
             }
             seen_vesting.push(entry.address.as_str());
         }
+        let mut seen_locks: Vec<&str> = Vec::with_capacity(locks.len());
+        for entry in &locks {
+            if seen_locks.contains(&entry.address.as_str()) {
+                return Err(format!(
+                    "genesis lock address {} is listed more than once",
+                    entry.address
+                ));
+            }
+            seen_locks.push(entry.address.as_str());
+        }
+        let mut seen_freezes: Vec<&str> = Vec::with_capacity(freezes.len());
+        for addr in &freezes {
+            if seen_freezes.contains(&addr.as_str()) {
+                return Err(format!(
+                    "genesis freeze address {addr} is listed more than once"
+                ));
+            }
+            seen_freezes.push(addr.as_str());
+        }
+        for entry in vesting.iter().chain(locks.iter()) {
+            if entry.grant.end_time < genesis_time {
+                return Err(format!(
+                    "genesis schedule for {} ends at {} before the genesis time {}",
+                    entry.address, entry.grant.end_time, genesis_time
+                ));
+            }
+        }
         let genesis = Genesis {
             fee_params,
             accounts,
