@@ -1034,6 +1034,8 @@ fn node_info(ctx: &NodeContext, node: &DevNode) -> Json {
             ]),
         ),
         ("version", Json::str(&ctx.version)),
+        ("commit", Json::str(env!("QTV_GIT_COMMIT"))),
+        ("build", Json::str(env!("QTV_GIT_TAG"))),
         (
             "protocol",
             Json::Int(u64::from(qtv_node::upgrades::PROTOCOL_VERSION)),
