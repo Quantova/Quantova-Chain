@@ -2904,7 +2904,7 @@ impl DevNode {
                 .as_ref()
                 .map(|lock| (lock.view, lock.block.clone()))
         });
-        let carried = carried_justification(records);
+        let carried = carried_justification(records, pol);
         let proposal = match bound {
             Some((_, mut locked)) => {
                 if locked.body.is_empty() {
@@ -3970,19 +3970,14 @@ fn view_sync_blocking(expected: u64, members: usize, tau: u64) -> usize {
     (committee.saturating_sub(tau) + 1) as usize
 }
 
-fn carried_justification(records: Vec<ViewChange>) -> Vec<ViewChange> {
-    let top = records
-        .iter()
-        .filter(|record| record.locked.as_ref().is_some_and(lock_body_present))
-        .map(|record| record.lock_view)
-        .max();
+fn carried_justification(records: Vec<ViewChange>, bound: Option<View>) -> Vec<ViewChange> {
+    let top = bound;
     let mut backed = false;
     records
         .into_iter()
         .map(|mut record| {
-            let binds = Some(record.lock_view) == top
-                && record.polka.is_some()
-                && record.locked.as_ref().is_some_and(lock_body_present);
+            let binds =
+                Some(record.lock_view) == top && record.polka.is_some() && record.locked.is_some();
             if let Some(locked) = record.locked.as_mut() {
                 if binds && !backed {
                     backed = true;
