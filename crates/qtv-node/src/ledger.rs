@@ -907,6 +907,7 @@ pub enum EnactError {
     UnknownParameter,
     BadValue,
     BridgeNotFrozen,
+    BridgeFreezeMismatch,
     NoCommittee,
     NotImplemented,
     Overflow,
@@ -3828,6 +3829,17 @@ impl Ledger {
             self.is_protected_account(addr)
         })
         .map_err(EnactError::Constitution)?;
+        if matches!(action, Action::BridgeUnfreeze) {
+            let freeze = self.bridge_freeze().ok_or(EnactError::BridgeNotFrozen)?;
+            let started = freeze
+                .until
+                .saturating_sub(qtv_governance::BRIDGE_FREEZE_DURATION);
+            if let Some(last_lift) = self.bridge_last_lift() {
+                if last_lift >= referendum.submitted_at && started >= last_lift {
+                    return Err(EnactError::BridgeFreezeMismatch);
+                }
+            }
+        }
         self.execute_action(&action, now, chain_id)?;
         let scope = match &action {
             Action::FreezeRecovery { scope, .. } => *scope,
