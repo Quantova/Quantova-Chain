@@ -1158,7 +1158,9 @@ impl Driver {
         match message {
             Message::Proposal(proposal) => {
                 if let Ok(shards) = code_proposal(&proposal) {
-                    let peers: Vec<usize> = (0..self.n).filter(|&q| q != self.idx).collect();
+                    let peers: Vec<usize> = (0..self.n)
+                        .filter(|&q| q != self.idx && self.send[q].is_some())
+                        .collect();
                     let encoded: Vec<Arc<Vec<u8>>> = shards
                         .into_iter()
                         .map(|shard| Arc::new(Message::CodedProposal(Box::new(shard)).encode()))
