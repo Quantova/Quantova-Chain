@@ -1210,7 +1210,25 @@ impl DevNode {
                     .map(|r| (r.id, r.credential.preimage))
                     .collect()
             }
-            None => return Err(RoundError::Decode),
+            None => {
+                let mut carried: Vec<PublishedReveal> = certificate
+                    .attestations
+                    .iter()
+                    .map(|att| PublishedReveal::new(att.from, att.membership.clone()))
+                    .collect();
+                carried.sort_by_key(|r| r.id);
+                carried.dedup_by_key(|r| r.id);
+                if carried
+                    .iter()
+                    .any(|r| !self.base_roster.iter().any(|b| b.id == r.id))
+                {
+                    return Err(RoundError::Decode);
+                }
+                carried
+                    .iter()
+                    .map(|r| (r.id, r.credential.preimage))
+                    .collect()
+            }
         };
         let slot = self.consensus.slot_for(head);
         self.beacon = if self.consensus.full_committee() {
@@ -1431,11 +1449,19 @@ impl DevNode {
         }
         candidates.extend(self.mempool.candidates());
         let mut room = 2 * PROPOSAL_TARGET_BYTES;
+        let mut vm_budget = qtv_node::node::VM_BLOCK_METER_BUDGET;
         candidates.retain(|wrapper| {
             let size = to_bytes(wrapper).len();
             if size > room {
                 room = 0;
                 return false;
+            }
+            if qtv_node::node::is_vm_op(&self.ledger, wrapper) {
+                let meter = wrapper.body().meter_limit();
+                if meter > vm_budget {
+                    return false;
+                }
+                vm_budget = vm_budget.saturating_sub(meter);
             }
             room -= size;
             true
@@ -2195,6 +2221,16 @@ impl DevNode {
             return false;
         }
         if polka.envelope.committee == selection.commitment.digest() {
+            if self.consensus.full_committee() && !polka.committee_reveals.is_empty() {
+                let slot = self.consensus.slot_for(self.height);
+                if !self.consensus.carried_reveals_valid(
+                    &self.beacon,
+                    slot,
+                    &polka.committee_reveals,
+                ) {
+                    return false;
+                }
+            }
             return self.consensus.verify(polka, selection, &self.beacon);
         }
         match self.committee_for_certificate(self.height, polka) {
@@ -2221,7 +2257,7 @@ impl DevNode {
         if self
             .lock
             .as_ref()
-            .is_some_and(|lock| view > lock.view && pol.is_none_or(|pol| pol < lock.view))
+            .is_some_and(|lock| view >= lock.view && pol.is_none_or(|pol| pol < lock.view))
         {
             return Vec::new();
         }
