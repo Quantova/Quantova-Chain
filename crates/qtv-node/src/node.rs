@@ -1118,7 +1118,7 @@ pub(crate) fn transfer_dispatchable(
     } else if recipient == crate::ledger::stake_claim_address() {
         true
     } else if recipient == crate::ledger::vesting_claim_address() {
-        true
+        ledger.claimable_vesting(&plan.sender, now_seconds) > 0
     } else {
         !ledger.is_blacklisted(recipient)
     }
@@ -1482,7 +1482,7 @@ pub(crate) fn within_validity(valid_until: u64, height: u64) -> bool {
     valid_until == 0 || (height <= valid_until && valid_until - height <= MAX_VALIDITY_HORIZON)
 }
 
-const VM_BLOCK_METER_BUDGET: u64 = 50_000_000;
+pub const VM_BLOCK_METER_BUDGET: u64 = 50_000_000;
 
 pub(crate) const BLOCK_FRESH_LEAF_CEILING: u64 = 220;
 const MAX_TX_METER: u64 = VM_BLOCK_METER_BUDGET / 4;
@@ -1536,7 +1536,7 @@ fn settle_deploy_fee(
     ledger.set_account(&payee, &account);
 }
 
-pub(crate) fn is_vm_op(ledger: &Ledger, wrapper: &Wrapper) -> bool {
+pub fn is_vm_op(ledger: &Ledger, wrapper: &Wrapper) -> bool {
     let _ = ledger;
     let target = wrapper.body().call().target();
     target == crate::ledger::vm_deploy_address() || wrapper.body().is_call()
