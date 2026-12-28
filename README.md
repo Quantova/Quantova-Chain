@@ -80,7 +80,7 @@ This is the repository that turns the components into a chain. It depends on Q-C
 
 ## Status
 
-The `quantovad` daemon runs the live Quantova mainnet, chain id `Q-Mainnet-1`, native asset `QTOV`, reachable at `https://rpc.quantova.org`. A practice network for local development is scripted under `testnet/`. Native transfers and governance are live, staking bonds and slashing operate while reward accrual stays inert until governance sets the mainnet start day so no staking rewards pay yet, and contract execution is metered under a per block compute budget and an admission ceiling. Multi operator key rotation past the one time sortition horizon is a known open item, so a run either sets a height horizon it will reach and resets, or waits for key rotation.
+The `quantovad` daemon runs the live Quantova mainnet, chain id `Q-Mainnet-1`, native asset `QTOV`, reachable at `https://rpc.quantova.org`. A practice network for local development is scripted under `testnet/`. Native transfers, governance and staking are live on mainnet, governance has started, staking bonds and slashing operate, and staking rewards begin after the 365 day mainnet blackout so no staking rewards pay during the blackout, and contract execution is metered under a per block compute budget and an admission ceiling. Multi operator key rotation past the one time sortition horizon is a known open item, so a run either sets a height horizon it will reach and resets, or waits for key rotation.
 
 ## Security
 
