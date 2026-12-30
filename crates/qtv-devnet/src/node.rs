@@ -2303,11 +2303,18 @@ impl DevNode {
         {
             return Vec::new();
         }
+        let mut out = Vec::new();
         if !self.prevote_known(&att) && self.verify_attestation(selection, &att) {
             self.watch_prevote(&att, value, pol);
             self.record_prevote(&att);
+            out.push(Message::Prevote(Box::new(PrevoteNote {
+                att: att.clone(),
+                value,
+                pol,
+            })));
         }
-        self.form_polka_and_precommit(selection)
+        out.extend(self.form_polka_and_precommit(selection));
+        out
     }
 
     fn watch_prevote(&mut self, att: &Attestation, value: [u8; 32], pol: Option<View>) {
@@ -3000,7 +3007,7 @@ impl DevNode {
     fn distinct_view_changes(&self, view: View) -> Vec<u64> {
         let mut seen: Vec<u64> = Vec::new();
         for record in &self.view_changes {
-            if record.target_view == view && !seen.contains(&record.att.from) {
+            if record.target_view >= view && !seen.contains(&record.att.from) {
                 seen.push(record.att.from);
             }
         }
@@ -3175,7 +3182,19 @@ impl DevNode {
             .filter(|a| a.from == attestation.from)
             .count();
         if from_count >= MAX_ATTESTATIONS_PER_SENDER {
-            return;
+            let oldest = self
+                .round_atts
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| a.from == attestation.from)
+                .min_by_key(|(_, a)| a.view)
+                .map(|(at, a)| (at, a.view));
+            match oldest {
+                Some((at, view)) if view < attestation.view => {
+                    self.round_atts.remove(at);
+                }
+                _ => return,
+            }
         }
         if self.round_atts.len() >= MAX_ROUND_ATTESTATIONS {
             evict_fairly(&mut self.round_atts, attestation.from, |a| a.from);
@@ -3975,7 +3994,9 @@ fn record_carries_more(held: &ViewChange, incoming: &ViewChange) -> bool {
         .locked
         .as_ref()
         .is_some_and(|block| !block.body.is_empty());
-    (incoming_body && !held_body) || (incoming.polka.is_some() && held.polka.is_none())
+    (incoming_body && !held_body)
+        || (incoming.polka.is_some() && held.polka.is_none())
+        || (incoming.polka.is_some() && incoming.lock_view > held.lock_view)
 }
 
 fn seated_stake(selection: &Selection, ids: &[u64]) -> u128 {
