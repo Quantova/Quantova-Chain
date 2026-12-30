@@ -1852,6 +1852,17 @@ fn execute_ordered_across(
     now_seconds: u64,
     max_bytes: usize,
 ) -> (Vec<Wrapper>, Vec<usize>) {
+    let effective_fee_params = {
+        let gov_price = ledger.stake_price();
+        if gov_price > 0 && ledger.feature_active(b"oracle_fee") {
+            let mut fp = *fee_params;
+            fp.rate_micro_usd_per_qtov = gov_price;
+            fp
+        } else {
+            *fee_params
+        }
+    };
+    let fee_params = &effective_fee_params;
     let day = now_seconds / 86_400;
     ledger.set_execution_time(now_seconds);
     let verified = verify_signatures(ledger, candidates, verify_cores);
